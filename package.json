@@ -1,0 +1,19 @@
+{
+  "name": "qingsui-town",
+  "private": true,
+  "version": "0.12.0",
+  "description": "青穗小镇 — GBA 牧场物语风的原创农场生活游戏",
+  "type": "module",
+  "scripts": {
+    "web": "node tools/build_web.mjs",
+    "test": "node tools/run_tests.mjs",
+    "win": "node tools/build_win.mjs",
+    "android": "node tools/build_android.mjs",
+    "all": "node tools/build_all.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "esbuild": "^0.28.2",
+    "typescript": "^7.0.2"
+  }
+}

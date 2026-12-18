@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>青穗小镇</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #0f0d0b; overflow: hidden; touch-action: none;
+    user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+  #stage { position: fixed; inset: 0; }
+  #screen { position: absolute; inset: 0; width: 100%; height: 100%; display: block; image-rendering: pixelated; touch-action: none; }
+  #touch { position: absolute; inset: 0; pointer-events: none; display: none; }
+  body.touch #touch { display: block; }
+
+  /* ===== v0.10.0 手机虚拟按键：按草图重做的十字方向键 + 有厚度的 A / B（取消「换」键） ===== */
+  .tbtn { pointer-events: auto; box-sizing: border-box; touch-action: none; user-select: none; -webkit-user-select: none;
+    display: flex; align-items: center; justify-content: center; cursor: pointer; }
+  /* 十字方向键：3×3 网格，四臂 + 菱形中心（对应手绘草图） */
+  #dpad { position: absolute; left: max(14px, env(safe-area-inset-left)); bottom: var(--ctrl-bottom, 10px);
+    width: 180px; height: 180px; display: grid; grid-template-columns: repeat(3, 58px); grid-template-rows: repeat(3, 58px); gap: 3px; }
+  #dpad .dk { width: 58px; height: 58px; border: 2px solid #4a3428; position: relative;
+    background: linear-gradient(180deg, #fff9e8 0%, #f0ddb6 46%, #d9bd8b 100%);
+    box-shadow: inset 0 2px 0 rgba(255, 255, 255, .92), inset 2px 0 0 rgba(255, 255, 255, .45),
+      inset 0 -4px 0 rgba(122, 84, 48, .32), 0 4px 0 #7a5636, 0 7px 10px rgba(0, 0, 0, .42); }
+  #dpad .dk.on { transform: translateY(3px); background: linear-gradient(180deg, #ead4a8 0%, #d4b47c 100%);
+    box-shadow: inset 0 3px 5px rgba(74, 52, 40, .38), inset 0 -1px 0 rgba(255, 255, 255, .25), 0 1px 0 #7a5636, 0 3px 5px rgba(0, 0, 0, .35); }
+  .dp-up { grid-area: 1 / 2 / 2 / 3; border-radius: 15px 15px 6px 6px; }
+  .dp-left { grid-area: 2 / 1 / 3 / 2; border-radius: 15px 6px 6px 15px; }
+  .dp-right { grid-area: 2 / 3 / 3 / 4; border-radius: 6px 15px 15px 6px; }
+  .dp-down { grid-area: 3 / 2 / 4 / 3; border-radius: 6px 6px 15px 15px; }
+  #dpadHub { grid-area: 2 / 2 / 3 / 3; display: flex; align-items: center; justify-content: center; pointer-events: none; }
+  #dpadHub .hub { width: 54px; height: 54px; background: #4a3428; display: flex; align-items: center; justify-content: center;
+    clip-path: polygon(50% 3%, 97% 50%, 50% 97%, 3% 50%); filter: drop-shadow(0 2px 1px rgba(0, 0, 0, .38)); }
+  #dpadHub .hub::after { content: ""; width: 42px; height: 42px; background: linear-gradient(135deg, #fbf0d2 0%, #e4cc9c 52%, #c6a672 100%);
+    clip-path: polygon(50% 3%, 97% 50%, 50% 97%, 3% 50%); }
+  .tri { display: block; filter: drop-shadow(0 1px 0 rgba(255, 255, 255, .65)); }
+  .t-up { width: 0; height: 0; border-left: 10px solid transparent; border-right: 10px solid transparent; border-bottom: 12px solid #4a3428; }
+  .t-down { width: 0; height: 0; border-left: 10px solid transparent; border-right: 10px solid transparent; border-top: 12px solid #4a3428; }
+  .t-left { width: 0; height: 0; border-top: 10px solid transparent; border-bottom: 10px solid transparent; border-right: 12px solid #4a3428; }
+  .t-right { width: 0; height: 0; border-top: 10px solid transparent; border-bottom: 10px solid transparent; border-left: 12px solid #4a3428; }
+
+  /* A / B：参考草图的对角排布与大小差（A 大、在右上；B 稍小、在左下），带描边 / 高光 / 立体底座 */
+  #abtns { position: absolute; right: max(10px, env(safe-area-inset-right)); bottom: var(--ctrl-bottom, 10px); width: 216px; height: 192px; }
+  #abtns .round { position: absolute; border-radius: 50%; border: 3px solid #4a3428; font-family: "Microsoft YaHei", "Noto Sans SC", sans-serif; }
+  #abtns .round::before { content: ""; position: absolute; inset: 5px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .34); pointer-events: none; }
+  #abtns .round::after { content: ""; position: absolute; left: 20%; top: 12%; width: 34%; height: 22%; border-radius: 50%;
+    background: linear-gradient(180deg, rgba(255, 255, 255, .55), rgba(255, 255, 255, 0)); pointer-events: none; transform: rotate(-16deg); }
+  .btn-a { width: 86px; height: 86px; left: 122px; top: 12px; font-size: 32px; font-weight: 800; color: #fff7e2; letter-spacing: 1px;
+    background: radial-gradient(circle at 36% 28%, #f39377 0%, #d96a52 40%, #b34c38 74%, #8c382a 100%);
+    box-shadow: inset 0 3px 0 rgba(255, 226, 206, .55), inset 0 -7px 0 rgba(90, 32, 24, .42), 0 5px 0 #6e2a20, 0 11px 16px rgba(0, 0, 0, .46);
+    text-shadow: 0 2px 0 rgba(80, 26, 18, .7); }
+  .btn-b { width: 68px; height: 68px; left: 38px; top: 100px; font-size: 26px; font-weight: 800; color: #4a3428; letter-spacing: 1px;
+    background: radial-gradient(circle at 36% 28%, #fffaf0 0%, #f0ddb6 42%, #d2b480 100%);
+    box-shadow: inset 0 3px 0 rgba(255, 255, 255, .9), inset 0 -6px 0 rgba(130, 92, 52, .32), 0 5px 0 #7a5636, 0 10px 14px rgba(0, 0, 0, .44);
+    text-shadow: 0 1px 0 rgba(255, 255, 255, .75); }
+  .btn-a.on { transform: translateY(4px); box-shadow: inset 0 4px 9px rgba(70, 20, 14, .6), 0 1px 0 #6e2a20, 0 3px 6px rgba(0, 0, 0, .4); }
+  .btn-b.on { transform: translateY(4px); background: radial-gradient(circle at 36% 28%, #ecd8ad 0%, #d8bc89 55%, #c2a26e 100%);
+    box-shadow: inset 0 4px 8px rgba(74, 52, 40, .42), 0 1px 0 #7a5636, 0 3px 6px rgba(0, 0, 0, .38); }
+
+  /* 右上角菜单键 */
+  #menubtn { position: absolute; right: max(12px, env(safe-area-inset-right)); top: max(10px, env(safe-area-inset-top));
+    width: 50px; height: 38px; border-radius: 12px; border: 2px solid #4a3428;
+    background: linear-gradient(180deg, #fff9e8 0%, #efdcb4 48%, #d6ba88 100%);
+    box-shadow: inset 0 2px 0 rgba(255, 255, 255, .9), inset 0 -3px 0 rgba(122, 86, 54, .3), 0 3px 0 #7a5636, 0 5px 8px rgba(0, 0, 0, .38); }
+  #menubtn.on { transform: translateY(2px); box-shadow: inset 0 2px 4px rgba(74, 52, 40, .38), 0 1px 0 #7a5636; }
+  .menu-ico { display: flex; flex-direction: column; gap: 3px; }
+  .menu-ico i { display: block; width: 22px; height: 3px; border-radius: 2px; background: #4a3428; }
+
+  /* 整屏菜单时：虚拟键自动收起，只显示右上角的「返回」 */
+  #mobileBack { display: none; position: absolute; z-index: 5; pointer-events: auto;
+    right: max(10px, env(safe-area-inset-right)); top: max(10px, env(safe-area-inset-top)); min-width: 58px; height: 38px;
+    align-items: center; justify-content: center; box-sizing: border-box; padding: 0 14px; border-radius: 12px; border: 2px solid #4a3428;
+    background: linear-gradient(180deg, #fff9e8 0%, #efdcb4 48%, #d6ba88 100%); color: #4a3428;
+    font: 700 15px/1 "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    box-shadow: inset 0 2px 0 rgba(255, 255, 255, .9), inset 0 -3px 0 rgba(122, 86, 54, .3), 0 3px 0 #7a5636, 0 5px 8px rgba(0, 0, 0, .38);
+    touch-action: manipulation; user-select: none; }
+  body.touch.ui-overlay #touch { display: none; }
+  body.touch.ui-overlay #mobileBack { display: flex; }
+  body.touch.ui-overlay[data-mode="title"] #mobileBack { display: none; }
+
+  /* 手机横屏较矮时整体等比缩小，给画面让出空间；仍比旧版大一号 */
+  @media (max-height: 440px) {
+    #dpad { transform: scale(.86); transform-origin: left bottom; }
+    #abtns { transform: scale(.86); transform-origin: right bottom; }
+  }
+  @media (max-height: 360px) {
+    #dpad { transform: scale(.74); transform-origin: left bottom; }
+    #abtns { transform: scale(.74); transform-origin: right bottom; }
+    #menubtn { width: 46px; height: 34px; }
+  }
+
+  #nameModal { position: fixed; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center;
+    background: rgba(15, 13, 11, .68); padding: 16px; box-sizing: border-box; touch-action: auto; }
+  #nameModal.hidden { display: none !important; }
+  .nameBox { width: min(420px, 92vw); background: #fbf1d6; border: 3px solid #5a3d2b; border-radius: 10px;
+    box-shadow: 0 6px 0 rgba(36, 24, 16, .35); padding: 16px; box-sizing: border-box; color: #4a3428;
+    font: 16px/1.4 "Microsoft YaHei", "Noto Sans SC", sans-serif; }
+  #nameTitle { font-weight: 700; color: #b34c38; margin-bottom: 10px; }
+  #saveNameInput { width: 100%; box-sizing: border-box; font: inherit; font-size: 18px; padding: 9px 10px;
+    border: 2px solid #8a6a4c; border-radius: 6px; background: #fffbe9; color: #4a3428; outline: none;
+    user-select: text; -webkit-user-select: text; touch-action: auto; }
+  #saveNameInput:focus { border-color: #b34c38; }
+  #nameError { min-height: 20px; margin-top: 6px; color: #b34c38; font-size: 13px; }
+  .nameBtns { display: flex; gap: 10px; justify-content: flex-end; margin-top: 4px; }
+  .nameBtns button { font: inherit; font-weight: 700; border: 2px solid #5a3d2b; border-radius: 6px;
+    padding: 7px 18px; background: #e8d4a8; color: #4a3428; touch-action: manipulation; cursor: pointer; }
+  #saveNameOk { background: #b34c38; color: #fffbe9; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="screen"></canvas>
+  <div id="touch">
+    <div id="dpad">
+      <div class="tbtn dk dp-up" data-btn="up" aria-label="上"><span class="tri t-up"></span></div>
+      <div class="tbtn dk dp-left" data-btn="left" aria-label="左"><span class="tri t-left"></span></div>
+      <div id="dpadHub"><span class="hub"></span></div>
+      <div class="tbtn dk dp-right" data-btn="right" aria-label="右"><span class="tri t-right"></span></div>
+      <div class="tbtn dk dp-down" data-btn="down" aria-label="下"><span class="tri t-down"></span></div>
+    </div>
+    <div id="abtns">
+      <div class="tbtn round btn-b" data-btn="b">B</div>
+      <div class="tbtn round btn-a" data-btn="a">A</div>
+    </div>
+    <div class="tbtn" id="menubtn" data-btn="menu" aria-label="菜单"><span class="menu-ico"><i></i><i></i><i></i></span></div>
+  </div>
+  <div id="mobileBack" role="button" aria-label="返回">返回</div>
+</div>
+<div id="nameModal" class="hidden" role="dialog" aria-modal="true" aria-labelledby="nameTitle">
+  <div class="nameBox">
+    <div id="nameTitle">存档命名</div>
+    <input id="saveNameInput" type="text" maxlength="16" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="给这个存档起个名字">
+    <div id="nameError" role="alert"></div>
+    <div class="nameBtns">
+      <button id="saveNameCancel" type="button">取消</button>
+      <button id="saveNameOk" type="button">确定</button>
+    </div>
+  </div>
+</div>
+<script src="game.js"></script>
+</body>
+</html>

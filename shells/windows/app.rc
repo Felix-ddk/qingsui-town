@@ -1,0 +1,23 @@
+1 ICON "icon.ico"
+1 VERSIONINFO
+FILEVERSION 0,12,0,0
+PRODUCTVERSION 0,12,0,0
+FILEOS 0x4
+FILETYPE 0x1
+BEGIN
+  BLOCK "StringFileInfo"
+  BEGIN
+    BLOCK "080404B0"
+    BEGIN
+      VALUE "CompanyName", "Qingsui Town"
+      VALUE "FileDescription", "Qingsui Town"
+ VALUE "FileVersion", "0.12.0"
+      VALUE "ProductName", "Qingsui Town"
+ VALUE "ProductVersion", "0.12.0"
+    END
+  END
+  BLOCK "VarFileInfo"
+  BEGIN
+    VALUE "Translation", 0x0804, 1200
+  END
+END

@@ -1,0 +1,12 @@
+# 依赖与本地环境
+node_modules/
+.tmp/
+.tools/
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
+
+# 构建中间产物（build/ 下的三件套安装包保留入库）
+build/win/
+build/android/
